@@ -1,0 +1,14 @@
+USB Mirror — Designed & Developed by KILLER
+
+Third-party notices
+scrcpy — Genymobile and contributors — Apache-2.0. See engine/LICENSE.txt.
+https://github.com/Genymobile/scrcpy
+Android Debug Bridge — Android SDK Platform-Tools
+https://developer.android.com/tools/releases/platform-tools
+Vazirmatn — SIL Open Font License. See assets/Vazirmatn-OFL.txt.
+.NET Windows Desktop Runtime — see the runtime license and third-party notices distributed with .NET.
+https://github.com/dotnet/runtime
+SDL, FFmpeg, libusb — bundled by the upstream scrcpy Windows release. See upstream dependency sources and licensing.
+https://github.com/libsdl-org/SDL
+https://ffmpeg.org/legal.html
+https://github.com/libusb/libusb

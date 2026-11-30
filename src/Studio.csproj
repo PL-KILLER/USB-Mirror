@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings><PlatformTarget>x64</PlatformTarget><ApplicationIcon>assets/brand.ico</ApplicationIcon><AssemblyName>USB Mirror</AssemblyName><Company>KILLER</Company><Product>USB Mirror</Product><Description>Designed &amp; Developed by KILLER</Description><Version>3.4.0</Version></PropertyGroup><ItemGroup><Content Include="assets/**/*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup></Project>
+
+
+
+

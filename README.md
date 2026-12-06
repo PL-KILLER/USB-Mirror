@@ -1,22 +1,51 @@
-# USB Mirror 3.4
+<div align="center">
+  <img src="src/assets/brand.png" width="136" alt="نشان USB Mirror">
+  <h1>USB Mirror</h1>
+  <p dir="rtl">صفحهٔ اندروید روی ویندوز، با یک کابل USB</p>
+  <p><strong>KILLER</strong> · <a href="https://t.me/itrel">@itrel</a></p>
+  <p dir="rtl">
+    <strong><a href="https://github.com/PL-KILLER/USB-Mirror/releases/download/v3.4.0/USB-Mirror-v3.4-Setup-x64.exe">↓ دانلود نصاب ویندوز ۶۴ بیتی</a></strong>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/PL-KILLER/USB-Mirror/releases/tag/v3.4.0">نسخهٔ ۳.۴</a>
+    &nbsp;·&nbsp;
+    <a href="docs/BUILD.md">ساخت از سورس</a>
+  </p>
+</div>
 
-ابزار فارسی نمایش و کنترل گوشی اندرویدی از طریق USB در ویندوز ۶۴بیتی.
-Designed & Developed by KILLER · @itrel
+---
 
-## ساخت روی ویندوز
+<div dir="rtl">
 
-۱. .NET 10 SDK را نصب کنید و فرمان زیر را از ریشهٔ پروژه اجرا کنید.
+<h2>از نصب تا نمایش گوشی</h2>
 
-```powershell
-dotnet publish ./src/Studio.csproj -c Release -r win-x64 --self-contained true -o ./dist
-```
+<ol>
+  <li>نصاب را دانلود و روی ویندوز ۶۴ بیتی اجرا کن.</li>
+  <li>در گزینه‌های توسعه‌دهندهٔ گوشی اندرویدی، اشکال‌زدایی USB را فعال کن.</li>
+  <li>گوشی را با کابل دیتا وصل کن و پیام اجازهٔ اتصال را روی گوشی تأیید کن.</li>
+  <li>در برنامه «کنترل‌ها» را باز کن، گوشی را انتخاب کن و «شروع نمایش» را بزن.</li>
+</ol>
 
-۲. بستهٔ رسمی Windows x64 از scrcpy نسخهٔ 5.0.1 را از https://github.com/Genymobile/scrcpy/releases/tag/v5.0.1 دریافت کنید. فایل‌های داخل بسته را به پوشهٔ `dist/engine` منتقل کنید. فایل‌های adb.exe و scrcpy.exe باید مستقیماً در engine باشند.
+<h2>امکانات</h2>
 
-۳. فایل‌های فارسی راهنما و مجوزها و فایل settings.json را از packaging به dist کپی کنید. سپس USB Mirror.exe را از dist اجرا کنید. روی گوشی لازم است USB debugging فعال شود و مجوز اتصال رایانه تأیید شود.
+<ul>
+  <li><strong>نمایش و کنترل</strong> — تصویر زنده، کنترل با موس و صفحه‌کلید، چرخش و تمام‌صفحه.</li>
+  <li><strong>پنجرهٔ جمع‌وجور</strong> — تصویر با نسبت صفحهٔ گوشی و ستون کنترل بازشونده.</li>
+  <li><strong>عکس و ضبط</strong> — ذخیرهٔ تصویر PNG و ویدئوی MP4.</li>
+  <li><strong>تصویر و صدا</strong> — تنظیم وضوح، نرخ فریم و نرخ بیت، با انتخاب پخش صدا روی گوشی، بلوتوث گوشی یا کامپیوتر.</li>
+</ul>
 
-۴. برای ساخت نصاب، پس از آماده‌سازی dist، فایل packaging/USB-Mirror-Setup.iss را در Inno Setup 6 کامپایل کنید. نصاب در release ساخته می‌شود.
+<p>برای انتقال صدا به کامپیوتر، اندروید ۱۱ یا بالاتر لازم است.</p>
 
-## مجوز
+<h2>برای توسعه‌دهنده‌ها</h2>
 
-پیش از انتشار عمومی، مالک پروژه باید مجوز کد USB Mirror را انتخاب و در فایل LICENSE درج کند و شرایط انتشار دارایی‌های برند را مشخص کند. مجوز Vazirmatn در src/assets آمده است. اطلاعیه‌های وابستگی‌ها در packaging قرار دارند. هنگام توزیع فایل اجرایی، شرایط ابزارهای همراه را نیز رعایت کنید.
+<p>برنامه با سی‌شارپ و ویندوز فرم ساخته شده و از اسکرکپی و ای‌دی‌بی استفاده می‌کند.</p>
+
+<ul>
+  <li><a href="src/">کد برنامه و رابط کاربری</a></li>
+  <li><a href="docs/BUILD.md">راهنمای بیلد و ساخت نصاب</a></li>
+  <li><a href="packaging/">اسکریپت نصاب و اطلاعیه‌های وابستگی‌ها</a></li>
+</ul>
+
+<p>وضعیت مجوز کد و دارایی‌های برند در <a href="docs/BUILD.md">راهنمای ساخت</a> آمده است.</p>
+
+</div>

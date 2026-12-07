@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 
-sealed class Studio : Form {
+sealed partial class Studio : Form {
     static readonly Color Navy=Color.FromArgb(9,14,25), Card=Color.FromArgb(19,29,47),
         Blue=Color.FromArgb(69,133,255), Ink=Color.FromArgb(232,241,255), Muted=Color.FromArgb(160,180,210);
     static readonly PrivateFontCollection Fonts=new();
@@ -22,6 +22,8 @@ sealed class Studio : Form {
     readonly Button connect,record,snapshot,rotate,pin;
     int orientation;
     readonly Stopwatch elapsed=new();
+    PcAudio pcAudio;
+    MirrorInput mirrorInput;
     Profile profile=Storage.Load();
     Session session;
     Phone active;
@@ -41,7 +43,7 @@ sealed class Studio : Form {
             BackColor=Navy,ForeColor=Ink,Size=new Size(360,420),ShowInTaskbar=false};
         using var art=Image.FromFile(Storage.PathFor("assets/brand.png"));
         startup.Controls.Add(new Label{Dock=DockStyle.Bottom,Height=92,TextAlign=ContentAlignment.MiddleCenter,
-            Text="USB Mirror   ·   3.4.0\nA KILLER Production\nDesigned & Developed by KILLER"});
+            Text="USB Mirror   ·   3.8.1\nA KILLER Production\nDesigned & Developed by KILLER"});
         startup.Controls.Add(new PictureBox{Dock=DockStyle.Fill,Image=art,SizeMode=PictureBoxSizeMode.Zoom});
         using var timer=new System.Windows.Forms.Timer{Interval=30};
         var clock=Stopwatch.StartNew();
@@ -70,7 +72,7 @@ sealed class Studio : Form {
         return b;
     }
     Studio() {
-        Text="USB Mirror 3.4   |   KILLER";
+        Text="USB Mirror 3.8.1   |   KILLER";
         Icon=new Icon(Storage.PathFor("assets/brand.ico"));
         Font=new Font(Fonts.Families.FirstOrDefault()??new FontFamily("Segoe UI"),11);
         BackColor=Navy; ForeColor=Ink; MinimumSize=new Size(168,240);
@@ -88,7 +90,7 @@ sealed class Studio : Form {
         pin=Action(profile.Top?"سنجاق فعال":"سنجاق",TogglePin,glyph:"pin");
         toolbar.Controls.AddRange([connect,snapshot,record,Action("تمام‌صفحه",Fullscreen,glyph:"full"),rotate,
             Action("کیفیت",()=>Preferences("کیفیت تصویر"),glyph:"settings"),
-            Action("صدا",()=>Preferences("خروجی صدا"),glyph:"sound"),pin,
+            Action("صدا",AudioPanel,glyph:"sound"),pin,
             Action("تنظیمات",()=>Preferences(),glyph:"settings"),Action("رسانه‌ها",Gallery,glyph:"gallery"),Action("دربارهٔ برنامه",About)]);
         phones.SelectedIndexChanged+=(_,_)=>DeviceStatus();
         footer.Dock=DockStyle.Bottom;
@@ -116,15 +118,23 @@ sealed class Studio : Form {
             if(closed) return;
             e.Cancel=true;
             if(closing) return;
-            closing=true; life.Cancel(); pulse.Stop();
+            closing=true; life.Cancel(); pulse.Stop(); mirrorInput?.Dispose();
             while(busy) await Task.Delay(50);
             await End();
+            if(closeTransfer!=null) await closeTransfer();
+            if(pcAudio!=null) await pcAudio.DisposeAsync();
             closed=true; Close();
         };
-        Shown+=(_,_)=>{pulse.Start(); _=RefreshPhones();};
+        Shown+=(_,_)=>{mirrorInput=new MirrorInput(this,()=>session?.Window??IntPtr.Zero);pulse.Start(); _=RefreshPhones();};
         pulse.Tick+=(_,_)=>Tick();
         UpdateButtons();
     }
+    protected override void WndProc(ref Message message) {
+        base.WndProc(ref message);
+        if(message.Msg==0x210&&(message.WParam.ToInt64()&0xffff)==0x201&&mirrorInput!=null&&!closing)
+            BeginInvoke((Action)mirrorInput.FocusFromPointer);
+    }
+
     int DisplayScale => full||!controlsOpen?100:profile.Scale;
 
     void ToggleControls() {
@@ -195,7 +205,20 @@ sealed class Studio : Form {
         sidebar.Controls.Add(stats);
         sidebar.Controls.Add(status);
         sidebar.Controls.Add(deviceCard);
+        var sections=Row();
+        sections.BackColor=Color.FromArgb(11,20,35);
+        sections.Padding=new Padding(8,7,8,7);
+        var quick=Row();
+        quick.BackColor=sections.BackColor;
+        quick.Controls.AddRange([Action("فایل‌منیجر",TransferPanel,glyph:"gallery"),Action("صدا",AudioPanel,glyph:"sound"),
+            Action("کیبورد فارسی",()=>_ = Keyboard(),glyph:"settings"),Action("پورت‌های فعال",()=>PortsPanel())]);
+        var phoneTab=Action("گوشی",()=>{toolbar.Visible=true;quick.Visible=false;},true);
+        var toolsTab=Action("ویندوز",()=>{toolbar.Visible=false;quick.Visible=true;});
+        sections.Controls.AddRange([phoneTab,toolsTab]);
+        quick.Visible=false;
         sidebar.Controls.Add(toolbar);
+        sidebar.Controls.Add(quick);
+        sidebar.Controls.Add(sections);
         sidebar.Controls.Add(picker);
         sidebar.Controls.Add(heading);
         toolbar.Padding=new Padding(8);
@@ -230,6 +253,12 @@ sealed class Studio : Form {
         try {
             var found=await Adb.Devices(life.Token);
             if(closing) return;
+            if(!busy && pcAudio!=null && !found.Any(phone=>phone.Id==pcAudio.DeviceId&&phone.State=="device")) {
+                var old=pcAudio;
+                pcAudio=null;
+                await old.DisposeAsync();
+                if(closing) return;
+            }
             var existing=phones.Items.Cast<Phone>().ToArray();
             if(!found.SequenceEqual(existing)) {
                 var selected=(phones.SelectedItem as Phone)?.Id;
@@ -310,6 +339,7 @@ sealed class Studio : Form {
         } finally {busy=false; UpdateButtons();}
     }
     async Task End() {
+        mirrorInput?.Release();
         var current=session;
         if(current==null) return;
         session=null;
@@ -370,7 +400,7 @@ sealed class Studio : Form {
             Text="KILLER\nSoftware Developer & Product Creator\nCreator of USB Mirror\n\nDesigned & Developed by KILLER\nA KILLER Production"};
         var actions=Row(); actions.Dock=DockStyle.Bottom;
         actions.Controls.AddRange([Action("Telegram @itrel",()=>Open("https://t.me/itrel"),true),Action("مجوزها",()=>Open(Storage.PathFor("مجوزها.txt"))),Action("گزارش رویدادها",()=>{if(File.Exists(Storage.PathFor("events.log"))) Open(Storage.PathFor("events.log"));})]);
-        var versions=new Label{Dock=DockStyle.Bottom,Height=40,TextAlign=ContentAlignment.MiddleCenter,Text="USB Mirror 3.4.0   /   scrcpy 5.0.1   /   ADB 37.0.1"};
+        var versions=new Label{Dock=DockStyle.Bottom,Height=40,TextAlign=ContentAlignment.MiddleCenter,Text="USB Mirror 3.8.1   /   scrcpy 5.0.1   /   ADB 37.0.1"};
         dialog.Controls.Add(copy); dialog.Controls.Add(art); dialog.Controls.Add(versions); dialog.Controls.Add(actions);
         dialog.ShowDialog(this);
     }
@@ -413,11 +443,14 @@ sealed class Studio : Form {
 
     async void Preferences(string section=null) {
         if(busy) return;
-        using var dialog=Dialog(section??"کیفیت، صدا و تنظیمات",565);
+        using var dialog=Dialog(section??"تنظیمات عمومی",section=="کیفیت تصویر"?360:265);
         var grid=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,Padding=new Padding(16),AutoScroll=true};
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,55)); grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,45));
         int row=0;
         void Add(string label,Control input) {
+            bool quality=label is "رزولوشن" or "سقف FPS" or "نرخ بیت · مگابیت بر ثانیه" or "مقیاس نمایش · درصد";
+            bool sound=label=="خروجی صدا";
+            if(section=="کیفیت تصویر"?!quality:section=="خروجی صدا"?!sound:quality||sound) return;
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute,43));
             input.Dock=DockStyle.Fill; input.Margin=new Padding(4,8,4,5);
             grid.Controls.Add(TextLabel(label),0,row); grid.Controls.Add(input,1,row++);
@@ -447,10 +480,14 @@ sealed class Studio : Form {
         var save=Action("اعمال تنظیمات",()=>dialog.DialogResult=DialogResult.OK,true);
         grid.Controls.Add(save,0,row);
         dialog.Controls.Add(grid);
-        dialog.Shown+=(_,_)=>{if(section=="خروجی صدا") audio.Focus(); else resolution.Focus();};
+        dialog.Shown+=(_,_)=>{if(section=="خروجی صدا") audio.Focus(); else if(section=="کیفیت تصویر") resolution.Focus(); else clipboard.Focus();};
         if(dialog.ShowDialog(this)!=DialogResult.OK||closing||busy) return;
         var previous=profile;
-        var next=new Profile(sizes[resolution.SelectedIndex],(int)fps.Value,(int)rate.Value,(int)scale.Value,audio.SelectedIndex,clipboard.Checked,reconnect.Checked,top.Checked);
+        var next=new Profile(sizes[resolution.SelectedIndex],(int)fps.Value,(int)rate.Value,(int)scale.Value,audio.SelectedIndex,clipboard.Checked,reconnect.Checked,top.Checked,profile.PhysicalKeyboard);
+        if(pcAudio!=null&&next.Audio!=0) {
+            MessageBox.Show(this,"پیش از انتقال صدای گوشی، پخش صدای کامپیوتر را قطع کنید.");
+            return;
+        }
         bool restart=previous.Size!=next.Size||previous.Fps!=next.Fps||previous.Rate!=next.Rate||previous.Audio!=next.Audio||previous.Clipboard!=next.Clipboard;
         if(restart&&session?.Recording!=null) { MessageBox.Show(this,"برای تغییر کیفیت یا صدا ابتدا ضبط را متوقف کنید."); return; }
         try { Storage.Save(next); }
@@ -460,11 +497,3 @@ sealed class Studio : Form {
         else FitVideo();
     }
 }
-
-
-
-
-
-
-
-

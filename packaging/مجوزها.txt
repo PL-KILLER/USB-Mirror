@@ -12,3 +12,4 @@ SDL, FFmpeg, libusb — bundled by the upstream scrcpy Windows release. See upst
 https://github.com/libsdl-org/SDL
 https://ffmpeg.org/legal.html
 https://github.com/libusb/libusb
+NAudio — MIT license. See NAudio-LICENSE.txt.

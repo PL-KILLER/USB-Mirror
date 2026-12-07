@@ -8,7 +8,7 @@ record Phone(string Id, string Model, string State, string Transport) {
         _ => Model+"  ·  "+(State=="device"?"آماده":State=="unauthorized"?"نیاز به تأیید":"آفلاین")
     };
 }
-record Profile(int Size=1280,int Fps=60,int Rate=8,int Scale=100,int Audio=0,bool Clipboard=false,bool Reconnect=true,bool Top=false);
+record Profile(int Size=1280,int Fps=60,int Rate=8,int Scale=100,int Audio=0,bool Clipboard=false,bool Reconnect=true,bool Top=false,bool PhysicalKeyboard=false);
 static class Storage {
     public static readonly string Root=AppContext.BaseDirectory;
     public static string PathFor(string name)=>Path.Combine(Root,name);
@@ -38,10 +38,13 @@ static class Adb {
         foreach(var arg in args) info.ArgumentList.Add(arg);
         return info;
     }
-    public static async Task<byte[]> Run(CancellationToken token,params string[] args) {
+    public static Task<byte[]> Run(CancellationToken token,params string[] args)=>RunFor(token,TimeSpan.FromSeconds(8),args);
+    public static Task<byte[]> RunFor(CancellationToken token,TimeSpan limit,params string[] args)=>RunTool(token,limit,"adb",args);
+    public static async Task<byte[]> RunTool(CancellationToken token,TimeSpan limit,string tool,params string[] args) {
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
-        timeout.CancelAfter(TimeSpan.FromSeconds(8));
-        var info=Info("adb",args);
+        timeout.CancelAfter(limit);
+        var info=Info(tool,args);
+        if(tool=="scrcpy") info.Environment["ADB"]=Storage.PathFor(Path.Combine("engine","adb.exe"));
         info.RedirectStandardOutput=true;
         info.RedirectStandardError=true;
         using var p=Process.Start(info)!;
@@ -98,6 +101,7 @@ sealed class Session : IDisposable {
             args.Add("--audio-codec=aac");
             if(profile.Audio==2) args.Add("--no-audio-playback");
         }
+        if(profile.PhysicalKeyboard) args.Add("--keyboard=uhid");
         if(!profile.Clipboard) args.Add("--no-clipboard-autosync");
         if(recording!=null) { args.Add("--record"); args.Add(recording+".partial"); args.Add("--record-format=mp4"); }
         var info=Adb.Info("scrcpy",args.ToArray());
@@ -173,5 +177,3 @@ static class Recording {
         return true;
     }
 }
-
-

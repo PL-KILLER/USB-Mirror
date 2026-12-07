@@ -1,0 +1,46 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صدای کامپیوتر</title><style>
+body{color:#eaf1ff;background:#0a1221;font:18px system-ui;margin:0;padding:24px;min-height:80vh;display:grid;place-items:center}
+main{width:min(360px,100%);background:#121f34;border:1px solid #2e456a;border-radius:22px;box-sizing:border-box;padding:24px}
+button{color:#06152a;background:#8dbbff;border:0;border-radius:10px;padding:13px 20px;font:inherit;width:100%} p{color:#b9c9e5}
+</style><main><h1>صدای کامپیوتر</h1><p id="status">برای شنیدن صدا روی گوشی، پخش را بزنید.</p><button id="play">شروع پخش</button></main>
+<script>
+const rate=__RATE__, channels=__CHANNELS__, width=4*channels;
+const button=document.querySelector('#play'), status=document.querySelector('#status');
+button.onclick=async()=>{
+ button.disabled=true;
+ let context;
+ try{
+  context=new AudioContext();
+  await context.resume();
+  const response=await fetch(location.pathname+'/pcm');
+  if(!response.ok) throw Error();
+  const reader=response.body.getReader();
+  let leftover=new Uint8Array(), next=0;
+  status.textContent='آمادهٔ پخش صدای کامپیوتر';
+  while(true){
+   const {value,done}=await reader.read();
+   if(done) break;
+   const data=new Uint8Array(leftover.length+value.length);
+   data.set(leftover);data.set(value,leftover.length);
+   const frames=Math.floor(data.length/width);
+   leftover=data.slice(frames*width);
+   if(!frames) continue;
+   const now=context.currentTime;
+   if(next>now+.42) continue;
+   if(next<now) next=now+.06;
+   const values=new DataView(data.buffer);
+   const clip=context.createBuffer(channels,frames,rate);
+   for(let c=0;c<channels;c++){
+    const channel=clip.getChannelData(c);
+    for(let i=0;i<frames;i++)channel[i]=values.getFloat32((i*channels+c)*4,true);
+   }
+   const source=context.createBufferSource();
+   source.buffer=clip;source.connect(context.destination);source.start(next);
+   next+=clip.duration;
+  }
+  status.textContent='پخش پایان یافت.';
+ }catch{status.textContent='پخش برقرار نشد. اتصال کابل و برنامهٔ ویندوز را بررسی کنید.';}
+ finally{if(context)await context.close();button.disabled=false;}
+};
+</script></html>

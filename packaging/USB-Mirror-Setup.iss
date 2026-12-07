@@ -1,7 +1,7 @@
 [Setup]
 AppId=KILLER.USBMirror
 AppName=USB Mirror
-AppVersion=3.4.0
+AppVersion=3.8.1
 AppPublisher=KILLER
 DefaultDirName={localappdata}\Programs\KILLER\USB Mirror
 PrivilegesRequired=lowest
@@ -9,7 +9,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DisableProgramGroupPage=yes
 OutputDir=..\release
-OutputBaseFilename=USB-Mirror-v3.4-Setup-x64
+OutputBaseFilename=USB-Mirror-v3.8.1-Setup-x64
 SetupIconFile=..\dist\assets\shortcut-circle.ico
 UninstallDisplayIcon={app}\USB Mirror.exe
 Compression=lzma2
@@ -29,4 +29,3 @@ Name: "{userdesktop}\USB Mirror"; Filename: "{app}\USB Mirror.exe"; WorkingDir: 
 
 [Run]
 Filename: "{app}\USB Mirror.exe"; Description: "Launch USB Mirror"; Flags: nowait postinstall skipifsilent
-

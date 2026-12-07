@@ -2,7 +2,7 @@
   <img src="src/assets/brand.png" width="132" alt="نشان USB Mirror">
   <h1>USB Mirror</h1>
   <p dir="rtl">نمایش و کنترل گوشی اندرویدی، انتقال فایل و صدا روی ویندوز</p>
-  <p dir="rtl"><strong><a href="https://github.com/PL-KILLER/USB-Mirror/releases/download/v3.5.0/USB-Mirror-v3.8.1-Setup-x64.exe">↓ دانلود نصاب ویندوز ۶۴ بیتی</a></strong> · <a href="https://github.com/PL-KILLER/USB-Mirror/releases/tag/v3.5.0">تازه‌های نسخهٔ ۳.۵</a> · <a href="docs/BUILD.md">ساخت از سورس</a></p>
+  <p dir="rtl"><strong><a href="https://github.com/PL-KILLER/USB-Mirror/releases/download/v3.8.1/USB-Mirror-v3.8.1-Setup-x64.exe">↓ دانلود نصاب ویندوز ۶۴ بیتی</a></strong> · <a href="https://github.com/PL-KILLER/USB-Mirror/releases/tag/v3.8.1">تازه‌های نسخهٔ ۳.۸.۱</a> · <a href="docs/BUILD.md">ساخت از سورس</a></p>
   <p><strong>KILLER</strong> · <a href="https://t.me/itrel">@itrel</a></p>
 </div>
 
@@ -28,8 +28,6 @@
   <li><strong>مدیریت اتصال</strong> — انتقال مستقیم یو‌اس‌بی یا شبکهٔ محلی، پورت دستی یا خودکار، نمایش پیشرفت و امکان بستن پورت‌های برنامه.</li>
   <li><strong>صدا</strong> — پخش صدای گوشی روی ویندوز، یا پخش آزمایشی صدای ویندوز روی گوشی.</li>
 </ul>
-
-<p>این انتشار با عنوان «نسخهٔ ۳.۵» ارائه شده است. شمارهٔ ساخت نصاب و برنامه ۳.۸.۱ است.</p>
 
 <h2>برای توسعه‌دهنده‌ها</h2>
 

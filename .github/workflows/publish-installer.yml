@@ -1,0 +1,62 @@
+name: Build USB Mirror installer
+
+on:
+  push:
+    paths:
+      - .github/workflows/publish-installer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'PL-KILLER/USB-Mirror' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.115
+      - name: Build Windows bundle
+        shell: pwsh
+        run: |
+          dotnet publish src/Studio.csproj -c Release -r win-x64 --self-contained true -o dist
+          if ($LASTEXITCODE -ne 0) { throw 'Application build failed' }
+          $src = 'https://github.com/Genymobile/scrcpy/releases/download/v5.0.1/scrcpy-win64-v5.0.1.zip'
+          Invoke-WebRequest $src -OutFile engine.zip
+          Expand-Archive engine.zip -DestinationPath engine
+          Copy-Item 'engine/scrcpy-win64-v5.0.1' 'dist/engine' -Recurse
+          Copy-Item 'packaging/*.txt','packaging/settings.json' dist
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $compiler = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (!(Test-Path -LiteralPath $compiler)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup could not be installed' }
+          }
+          & $compiler packaging/USB-Mirror-Setup.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+      - name: Attach and publish verified installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }
+          $api = 'https://api.github.com/repos/PL-KILLER/USB-Mirror/releases/472637357'
+          $release = Invoke-RestMethod $api -Headers $headers
+          if ($release.tag_name -ne 'v3.8.1') { throw 'Unexpected release' }
+          $file = Get-Item release/USB-Mirror-v3.8.1-Setup-x64.exe
+          $asset = $release.assets | Where-Object { $_.name -eq $file.Name } | Select-Object -First 1
+          if (!$asset) {
+            $endpoint = [uri](($release.upload_url -split '\{')[0])
+            if ($endpoint.Host -ne 'uploads.github.com') { throw 'Unexpected upload host' }
+            $asset = Invoke-RestMethod ($endpoint.AbsoluteUri + '?name=' + [uri]::EscapeDataString($file.Name)) -Method Post -Headers $headers -ContentType 'application/octet-stream' -InFile $file.FullName -TimeoutSec 120
+          }
+          if ($asset.state -ne 'uploaded' -or $asset.size -ne $file.Length) { throw 'Installer upload could not be verified' }
+          if ($asset.digest -and $asset.digest -ne ('sha256:' + (Get-FileHash $file.FullName).Hash.ToLowerInvariant())) { throw 'Installer checksum mismatch' }
+          if ($release.draft) {
+            Invoke-RestMethod $api -Method Patch -Headers $headers -ContentType 'application/json' -Body '{"draft":false,"make_latest":"true"}' | Select-Object html_url
+          }
